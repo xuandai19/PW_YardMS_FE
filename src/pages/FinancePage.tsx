@@ -209,16 +209,6 @@ export default function FinancePage() {
     }
   };
 
-  const submitEInvoice = async (id: string) => {
-    try {
-      await api.post(`/finance/invoices/${id}/e-invoice`);
-      message.success('Đã gửi hóa đơn đến nhà cung cấp hóa đơn điện tử');
-      await load();
-    } catch (error) {
-      message.error(apiError(error, 'Không thể gửi hóa đơn điện tử; kiểm tra cấu hình nhà cung cấp'));
-    }
-  };
-
   const configureInterest = async (values: { partnerId: string; ratePerDayPercent: number; graceDays: number; active: boolean }) => {
     try {
       const { partnerId, ...configuration } = values;
@@ -299,7 +289,6 @@ export default function FinancePage() {
         <Space>
           <Button onClick={() => void showInvoiceDetail(invoice)}>Xem khoản mục</Button>
           <Button onClick={() => void downloadInvoice(invoice.id)}>PDF</Button>
-          {canManageFinance && <Button onClick={() => void submitEInvoice(invoice.id)}>Hóa đơn điện tử</Button>}
           {invoice.status !== 'CANCELLED' && (
             <Button type="primary" onClick={() => setPaymentInvoice(invoice)}>Ghi thanh toán</Button>
           )}

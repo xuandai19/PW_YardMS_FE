@@ -6,6 +6,7 @@ type Ctx = {
   token: string | null;
   user: User | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   login: (p: { username: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -19,9 +20,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return saved ? { ...saved, permissions: saved.permissions ?? [] } : null;
     } catch { return null; }
   });
+  const [isLoading, setIsLoading] = useState(() => Boolean(localStorage.getItem(ACCESS_TOKEN_KEY)));
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
     void api.get('/auth/me').then(({ data }) => {
       const authorities: string[] = data.data.authorities ?? [];
       const currentUser = {
@@ -31,7 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       localStorage.setItem('yms_user', JSON.stringify(currentUser));
       setUser(currentUser);
-    }).catch(() => undefined);
+    }).catch(() => {
+      localStorage.removeItem('yms_user');
+      setUser(null);
+    }).finally(() => setIsLoading(false));
   }, [token]);
 
   const logout = useCallback(async () => {
@@ -42,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('yms_user');
     setToken(null);
     setUser(null);
+    setIsLoading(false);
   }, []);
 
   const login = useCallback(async (payload: { username: string; password: string }) => {
@@ -57,10 +67,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('yms_user', JSON.stringify(currentUser));
     setToken(result.accessToken);
     setUser(currentUser);
+    setIsLoading(false);
   }, []);
 
-  const value = useMemo(() => ({ token, user, isAuthenticated: !!token, login, logout }),
-    [token, user, login, logout]);
+  const value = useMemo(() => ({ token, user, isAuthenticated: !!token, isLoading, login, logout }),
+    [token, user, isLoading, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

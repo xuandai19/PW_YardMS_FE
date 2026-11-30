@@ -23,7 +23,11 @@ export default function UsersPage() {
   const openForm = (user?: any) => {
     setEditing(user);
     form.resetFields();
-    if (user) form.setFieldsValue({ ...user, password: undefined });
+    if (user) form.setFieldsValue({
+      ...user,
+      password: undefined,
+      permissions: (user.permissions ?? []).filter((code: string) => code !== '*'),
+    });
     else form.setFieldsValue({ enabled: true, roles: [], permissions: [] });
     setOpen(true);
   };
@@ -46,14 +50,16 @@ export default function UsersPage() {
     <div className="flex justify-between mb-4"><h2 className="text-xl font-semibold">Quản lý người dùng</h2><Button type="primary" onClick={() => openForm()}>Thêm user</Button></div>
     <Table rowKey="id" dataSource={data} columns={[
       { title: 'Username', dataIndex: 'username' },
-      { title: 'Overrides', dataIndex: 'permissionOverrides', render: (items: Record<string, string>) => Object.entries(items ?? {}).map(([code, effect]) => <Tag key={code} color={effect === 'GRANT' ? 'green' : 'red'}>{effect}: {code}</Tag>) },
+      { title: 'Permissions hiệu lực', dataIndex: 'permissions', render: (items: string[]) => (items ?? [])
+        .filter(code => code !== '*')
+        .map(code => <Tag key={code}>{code}</Tag>) },
       { title: 'Vai trò', dataIndex: 'roles', render: (items: string[]) => items?.map((role) => <Tag key={role}>{role}</Tag>) },
       { title: 'Hoạt động', dataIndex: 'enabled', render: (enabled: boolean) => <Switch checked={enabled} disabled /> },
       { title: 'Thao tác', render: (_: any, row: any) => <Space><Button onClick={() => openForm(row)}>Sửa</Button><Button danger onClick={() => void remove(row.id)}>Xóa</Button></Space> },
     ]} />
     <Modal open={open} title={editing ? 'Sửa user' : 'Thêm user'} footer={null} onCancel={() => setOpen(false)} destroyOnClose>
       <Form form={form} layout="vertical" onFinish={save} onValuesChange={(changed, values) => {
-        if (!('roles' in changed)) return;
+        if (editing || !('roles' in changed)) return;
         const selectedRoles = roles.filter(role => (values.roles ?? []).includes(role.code));
         form.setFieldValue('permissions', [...new Set(selectedRoles.flatMap(role => role.permissions ?? []))]);
       }}>
@@ -64,14 +70,13 @@ export default function UsersPage() {
           {({ getFieldValue }) => {
             const isAdmin = (getFieldValue('roles') ?? []).includes('ADMIN');
             return <Form.Item name="permissions" label="Permissions riêng cho tài khoản"
-              extra={isAdmin ? 'Admin luôn có wildcard * và toàn bộ permissions; không thể bị giới hạn.' : 'Tick để cấp quyền hiệu lực. Bỏ tick quyền kế thừa sẽ lưu DENY; tick quyền ngoài role sẽ lưu GRANT.'}>
-              <div className="max-h-64 overflow-y-auto rounded border p-3">
-                <Checkbox.Group disabled={isAdmin} className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-                  options={permissions.filter(permission => isAdmin || permission.code !== '*').map(permission => ({
-                    value: permission.code,
-                    label: `${permission.module} · ${permission.name} (${permission.code})`,
-                  }))} />
-              </div>
+              extra={isAdmin ? 'Admin luôn có toàn quyền hệ thống; không thể bị giới hạn.' : 'Chọn đúng các quyền tài khoản được phép sử dụng. Danh sách này thay thế quyền mặc định kế thừa từ role.'}>
+              <Checkbox.Group disabled={isAdmin}
+                className="max-h-64 overflow-y-auto rounded border p-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+                options={permissions.filter(permission => permission.code !== '*').map(permission => ({
+                  value: permission.code,
+                  label: `${permission.module} · ${permission.name} (${permission.code})`,
+                }))} />
             </Form.Item>;
           }}
         </Form.Item>

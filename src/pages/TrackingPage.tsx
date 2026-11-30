@@ -22,6 +22,9 @@ type TripOption = {
   originLatitude?: number; originLongitude?: number;
   destinationYardId?: string; destinationLatitude?: number; destinationLongitude?: number;
 };
+type CoordinateUpdateRequest =
+  | { originLatitude: number; originLongitude: number }
+  | { destinationLatitude: number; destinationLongitude: number };
 type YardOption = { id: string; name: string; address: string; latitude?: number; longitude?: number };
 type RouteEstimate = { coordinates: [number, number][]; distanceMeters: number; durationSeconds: number };
 const { Title, Text } = Typography;
@@ -29,6 +32,18 @@ const { Title, Text } = Typography;
 function errorText(error: unknown): string {
   if (axios.isAxiosError<{ message?: string }>(error)) return error.response?.data?.message ?? 'Thao tác thất bại';
   return error instanceof Error ? error.message : 'Thao tác thất bại';
+}
+
+function coordinateErrorText(error: unknown): string {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    if (error.response?.status === 400) {
+      return error.response.data?.message ?? 'Tọa độ điểm đi hoặc điểm đến không hợp lệ.';
+    }
+    if (error.response?.status === 403) {
+      return error.response.data?.message ?? 'Bạn không có quyền cập nhật tọa độ chuyến xe.';
+    }
+  }
+  return errorText(error);
 }
 
 function FitRouteBounds({ coordinates }: { coordinates: [number, number][] }) {
@@ -167,17 +182,17 @@ export default function TrackingPage() {
     if (!selectedTrip || !pickedPosition || !pickTarget) return;
     setSavingCoordinates(true);
     try {
-      const body = pickTarget === 'origin'
+      const body: CoordinateUpdateRequest = pickTarget === 'origin'
         ? { originLatitude: pickedPosition[0], originLongitude: pickedPosition[1] }
         : { destinationLatitude: pickedPosition[0], destinationLongitude: pickedPosition[1] };
-      const response = await api.patch(`/trips/${selectedTrip.id}/coordinates`, body);
+      const response = await api.patch<{ data: TripOption }>(`/trips/${selectedTrip.id}/coordinates`, body);
       setTrips(current => current.map(trip => trip.id === selectedTrip.id ? response.data.data : trip));
       setPickTarget(undefined);
       setPickedPosition(undefined);
       message.success('Đã lưu tọa độ chuyến xe. Đang tải lại tuyến đường.');
       await loadTrip(selectedTrip.id);
     } catch (error) {
-      message.error(errorText(error));
+      message.error(coordinateErrorText(error));
     } finally {
       setSavingCoordinates(false);
     }
