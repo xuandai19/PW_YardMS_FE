@@ -26,19 +26,19 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/vehicle-qr" element={<VehicleQrInfoPage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/operations" element={<OperationsPage />} />
-              <Route path="/tracking" element={<TrackingPage />} />
-              <Route path="/goods" element={<GoodsPage />} />
-              <Route path="/confirmations" element={<ConfirmationsPage />} />
-              <Route path="/finance" element={<FinancePage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/users" element={<UsersPage />} />
-              <Route path="/roles" element={<RolesPage />} />
-              <Route path="/partners" element={<PartnersPage />} />
-              <Route path="/contracts" element={<ContractsPage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/settings" element={<FoundationPlaceholderPage />} />
+              <Route path="/dashboard" element={<ProtectedRoute requiredPermission="REPORT_READ"><DashboardPage /></ProtectedRoute>} />
+              <Route path="/operations" element={<ProtectedRoute requiredPermission={['VEHICLE_OPERATE', 'GATE_OPERATE', 'SERVICE_DISPATCH', 'YARD_READ']}><OperationsPage /></ProtectedRoute>} />
+              <Route path="/tracking" element={<ProtectedRoute requiredPermission="TRACKING_READ"><TrackingPage /></ProtectedRoute>} />
+              <Route path="/goods" element={<ProtectedRoute requiredPermission="GOODS_READ"><GoodsPage /></ProtectedRoute>} />
+              <Route path="/confirmations" element={<ProtectedRoute requiredPermission="CONFIRMATION_READ"><ConfirmationsPage /></ProtectedRoute>} />
+              <Route path="/finance" element={<ProtectedRoute requiredPermission="FINANCE_READ"><FinancePage /></ProtectedRoute>} />
+              <Route path="/reports" element={<ProtectedRoute requiredPermission="REPORT_READ"><ReportsPage /></ProtectedRoute>} />
+              <Route path="/users" element={<ProtectedRoute requiredPermission="USER_READ"><UsersPage /></ProtectedRoute>} />
+              <Route path="/roles" element={<ProtectedRoute requiredPermission="USER_READ"><RolesPage /></ProtectedRoute>} />
+              <Route path="/partners" element={<ProtectedRoute requiredPermission="PARTNER_READ"><PartnersPage /></ProtectedRoute>} />
+              <Route path="/contracts" element={<ProtectedRoute requiredPermission="CONTRACT_READ"><ContractsPage /></ProtectedRoute>} />
+              <Route path="/services" element={<ProtectedRoute requiredPermission="SERVICE_READ"><ServicesPage /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute requiredPermission="USER_WRITE"><FoundationPlaceholderPage /></ProtectedRoute>} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
